@@ -1,112 +1,161 @@
 # FogBridge
 
-**When the train gets later, should the last shuttle leave earlier?**
+[![Test FogBridge](https://github.com/SaurabhRaj-110/FogBridge/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/SaurabhRaj-110/FogBridge/actions/workflows/check.yml)
+[![Record AWS SAM replay](https://github.com/SaurabhRaj-110/FogBridge/actions/workflows/replay.yml/badge.svg?branch=main)](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709)
 
-At 22:00, twelve riders are waiting at Gate 2. Four are arriving from Lucknow and eight from Delhi. Dispatch has twenty minutes to decide. FogBridge recommends 22:17. A fifteen-minute delay hits the Delhi train and the answer changes to **22:11**. Even the earliest arrival for that group now misses the cutoff. Dispatch can focus on getting those eight riders a backup instead of waiting in vain.
+<img align="right" src="app/night.svg" width="260" alt="The last campus shuttle waiting under a streetlight">
+
+**When a train runs later, should the last shuttle leave earlier?**
+
+FogBridge helps a campus dispatcher decide how long to hold the last shuttle during winter fog. It compares departure times, shows which riders could still make the pickup, and shares the approved plan with passengers.
+
+**[Watch the 2:24 demo](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge.mp4)** · [Download the offline preview](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge-preview.html) · [Inspect the AWS SAM run](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709)
 
 Winter Hacks 2026 · Bharat Builds Tour · SaurabhRaj-110 and Saloni-0908
 
-This is a synthetic trip simulator. It does not access live railway information, book transport or send a vehicle.
+<br clear="right">
 
-## Watch and inspect
+## The decision at Gate 2
 
-[Watch the 2:24 captioned replay](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge.mp4) · [Download the offline preview](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge-preview.html) · [AWS SAM run](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709) · [Single-file AWS template](demo/FogBridge.yaml)
+At 22:00 IST, twelve students are waiting at Kanpur Central. Four more are coming from Lucknow and eight from Delhi. The shuttle has 24 seats and must leave by **22:20**.
 
-The replay runs the actual Lambda handler using AWS SAM CLI in Docker on a GitHub runner. It uses SQLite for local persistence. The cloud stack targets DynamoDB and is packaged separately. The offline HTML is a single-tab preview with no network access. Download it and open it in a browser.
+| What dispatch knows | Recommended departure | What changes for riders |
+|---|---|---|
+| The Lucknow group expects to reach the gate at 22:09 and the Delhi group at 22:15. | **22:17** | The model gives the Delhi group a 90% chance of reaching the gate in time. |
+| Fog adds 15 minutes to the Delhi estimate. | **22:11** | The eight Delhi riders need a backup. The Lucknow group still has a 90% chance of reaching the gate in time. |
 
-To reproduce the local video, choose **Actions → Record AWS SAM replay → Run workflow**. The job starts SAM with a warm container, tests the API and records the two views with Playwright. It includes a log excerpt from that run. No AWS keys are required. The separate Record deployed demo workflow requires a working AWS endpoint.
+Even the earliest simulated arrival from Delhi is now **22:28**. Holding the shuttle until the cutoff cannot help that group. The coordinator can approve an earlier departure and direct those riders to the campus desk.
 
-## Try it in one minute
+The demo uses fictional journeys. It does not read live railway feeds, book a backup ride or dispatch a vehicle.
 
-Run from the repository root with Python 3.10+.
+## AWS implementation and verification
+
+**The [successful GitHub Actions run](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709) exercised the Python Lambda handler with AWS SAM CLI in Docker.** The [recording](demo/FogBridge.mp4) shows the invocation logs at approximately **1:30**. SQLite stored trip state inside the warm container. The cloud stack is packaged separately and has not been verified in a live AWS account.
+
+| Component | What the successful run demonstrated | Evidence |
+|---|---|---|
+| AWS Serverless Application Model (SAM) CLI | Started a local HTTP API from the SAM template and kept the Lambda container warm across requests. | [Workflow](.github/workflows/replay.yml) · [Template](template.yaml) |
+| AWS Lambda Python 3.12 runtime | Invoked `server.handler` for the web interface and JSON API. SAM logged request IDs and execution durations. | [Handler](app/server.py) · [Run logs](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709/job/155873102157) |
+| API Gateway HTTP API emulation | Served the interface and handled room creation, a delay update, approval, check-in and a separate read of the saved seat. | [HTTP smoke test](infra/smoke.py) |
+| Browser replay | Playwright opened independent dispatcher and rider sessions, checked the revised departure and confirmed that both views agreed on the seat count. | [Recorder](infra/record.py) · [Captioned demo](demo/FogBridge.mp4) |
+
+### Reproduce the AWS SAM run
+
+With Docker running and AWS SAM CLI installed, run these commands from the repository root. The local path needs no AWS credentials.
 
 ```sh
-python3 app/server.py
+sam local start-api --warm-containers EAGER --port 3000
 ```
 
-Open http://127.0.0.1:8080. No account, package install or keys needed locally.
+Open [localhost:3000](http://127.0.0.1:3000). In a second terminal, run the same smoke test used by GitHub Actions.
 
-1. In Dispatch, check the baseline of 22:17. Open Analysis and move the slider to 22:20. Compare expected boardings and wait time.
-2. Copy the rider link and open it in a private window. On localhost both windows must be on the same computer. On AWS a second device works.
-3. Click **Add 15 min of fog**. The recommendation changes to 22:11. The Delhi group has zero modelled probability of reaching the gate by that time.
-4. Approve the plan. Rider 17 sees a backup instruction. Switch to Rider 1 and check in. Return to Dispatch and look for one claimed seat within four seconds.
-5. Reset. Try stale data, a smaller bus or a different cutoff. To demonstrate contention, set capacity to one, approve, then try two riders in separate windows.
+```sh
+python3 infra/smoke.py http://127.0.0.1:3000
+```
 
-## Run on AWS
+The test creates a fresh room, checks the change from **22:17 to 22:11**, approves it and verifies one saved check-in. Restarting the container can clear local state. To regenerate the video on GitHub, choose **Actions → Record AWS SAM replay → Run workflow**.
 
-The AWS SAM template provisions API Gateway HTTP API, one Python Lambda, a DynamoDB table and seven-day function logs. The Lambda role can read and conditionally write the room table. The service uses one origin, including for the UI. No API keys belong in the browser.
+<details>
+<summary><strong>Optional cloud deployment · API Gateway, Lambda, DynamoDB and CloudWatch</strong></summary>
 
-**One-file option.** Run `python3 infra/pack.py` or use the supplied FogBridge.yaml. In CloudFormation in Mumbai, create a standard stack by uploading that template, name it `fogbridge-winter-2026`, review the resources and IAM role, acknowledge IAM creation and create the stack. Open the Url output after CREATE_COMPLETE. The template embeds all sources directly. No artifact bucket is needed.
+The [AWS SAM template](template.yaml) defines the following deployment in Mumbai (`ap-south-1`).
 
-**CloudShell option.** Upload and unzip the source archive. From the directory containing deploy.sh, run the command below with AWS permissions for CloudFormation, SAM transformation, IAM role creation and passing, API Gateway, CloudWatch Logs, Lambda and DynamoDB.
+| Resource | Configuration |
+|---|---|
+| Amazon API Gateway | Public HTTP API serving the frontend and `POST /api` on one origin. Target rate of 8 requests per second with a burst of 16. |
+| AWS Lambda | Python 3.12, 256 MB of memory and an eight-second timeout. |
+| Amazon DynamoDB | On-demand table with strongly consistent reads, conditional writes and expiry through TTL. |
+| AWS Identity and Access Management | The function's table permissions are restricted to `GetItem` and `PutItem` on the room table. |
+| Amazon CloudWatch Logs | Function logs with seven-day retention. The cloud handler records the action, revision and decision for mutations. |
+
+**CloudShell.** From a checkout of the project, run the [deployment script](deploy.sh) with permission to deploy CloudFormation resources and create and pass the Lambda role.
 
 ```sh
 bash deploy.sh
 ```
 
-The script validates the template with AWS, deploys to ap-south-1 and runs an HTTP smoke test against a fresh room. It prints the demo URL and the command for viewing recent logs. Run it again to update this project's stack. Check the stack name is available before the first run. A stack on ROLLBACK_COMPLETE needs investigation before retrying.
+The script packages the source, validates the template, creates or updates `fogbridge-winter-2026`, prints the endpoint and runs a smoke test. Check the stack name before deployment.
 
-The endpoint is public and incurs usage-based costs. Rate targets of 8 requests per second with burst 16 are for a small demo and do not cap billing. Every visible client polls once per four seconds. Close idle tabs. When judging is complete, delete this stack only if its demo rooms and logs can be discarded.
+**CloudFormation console.** Upload [FogBridge.yaml](demo/FogBridge.yaml) as a standard stack in Mumbai. Review the IAM role, acknowledge role creation and open **Outputs → Url** after the stack completes. Regenerate the single-file template after source changes with `python3 infra/pack.py`.
+
+**Costs and cleanup.** The public endpoint can incur usage charges. Throttling does not cap spending. Close unused clients and remove the stack when its rooms and logs can be discarded.
 
 ```sh
 aws cloudformation delete-stack --stack-name fogbridge-winter-2026 --region ap-south-1
 ```
 
-## Architecture
+</details>
 
-```mermaid
-flowchart TD
-  C[Dispatch] --> G[API Gateway]
-  R[Rider] --> G
-  G --> L[Python Lambda]
-  L --> P[Enumerate arrival cases]
-  P --> D[Lowest cost minute]
-  D --> L
-  L --> T[DynamoDB conditional writes]
-  L --> W[CloudWatch request logs]
-```
+## Try the two-window demo
 
-The web client sends JSON to POST /api. The supported actions are new, read, edit, approve, claim and reset. New returns a random room capability and a separate coordinator token. Only its hash is stored server-side. A rider link contains the room identifier in a URL fragment. Viewing and claiming a simulated rider are intentionally available to anyone holding that link. Only the coordinator can edit, approve or reset. Rooms logically expire after 24 hours. DynamoDB TTL removes expired records asynchronously. Local SQLite retains expired data until the local file is removed.
-
-On each mutation the backend verifies the last revision. One DynamoDB PutItem with a condition on the old revision commits the complete new room. An outdated request gets HTTP 409 and the browser refreshes. This prevents two successful claims for the final seat. A change to trip inputs revokes approval. The first seat claim locks the trip inputs until reset. Check-in is an assertion of actual presence, which can supersede the model estimate. There is no passenger identity verification or geofence.
-
-## Decision model
-
-All times are integer minute offsets from 22:00. The input is estimated readiness at the gate, including the walk. Each arriving group has four possible offsets from the entered time.
-
-| Feed | Offsets in minutes | Probabilities |
-|---|---|---|
-| Fresh | −2, 0, 2, 5 | 15%, 50%, 25%, 10% |
-| Stale | 0, 5, 12, 22 | 15%, 25%, 35%, 25% |
-
-The model clamps negative readiness to zero. It enumerates the 16 independent combinations at every minute through the cutoff. In each case, board ready riders in order up to capacity. Score the total waiting minutes of those boarding plus 40 minutes per missed rider. Minimize the probability-weighted score, breaking ties in favour of earlier departures. The synthetic penalty represents a policy choice. The result is exact for these discrete scenarios up to rounding at 0.001 cost units. The uncertainty assumptions have no field calibration. A common fog bank could correlate both groups.
-
-## Evidence and limitations
-
-Run `python3 benchmark.py` for the [full benchmark](docs/results.md). Across 1,000 seeded synthetic journeys, expected-cost dispatch averaged 15.40 riders and 85.37 rider-minutes of waiting, compared with 15.28 and 193.88 for a capped 15-minute wait. The fixed wait beat our cost in 110 journeys. Waiting to the cutoff carried more riders on average at the expense of longer waits. A different penalty can change the preferred policy.
-
-The generator draws outcomes from the same distribution the solver assumes. This validates behavior under those assumptions. It cannot establish real-world accuracy, a safety improvement or passenger savings. The campus desk is a suggested next step. A staffed fallback and actual confirmation would be essential before use.
-
-## Verify
+For the quickest full local setup, use Python 3.10 or later. The standard library is sufficient.
 
 ```sh
-# Python 3.10+, Node 18+, Bash, diff. Stop any server on port 8080 first.
-bash verify.sh
-# Test a deployed instance
-python3 infra/smoke.py https://YOUR_API_ID.execute-api.ap-south-1.amazonaws.com
+git clone https://github.com/SaurabhRaj-110/FogBridge.git
+cd FogBridge
+python3 app/server.py
 ```
 
-The suite covers the policy, expiry, role checks, invalid requests, version conflicts, a concurrent final-seat race, API Gateway events and a DynamoDB test double. The Node harness exercises UI event handlers with a minimal DOM and the real local server. It does not test layout. The deployed smoke test exercises the cloud persistence path.
+1. Open [localhost:8080](http://127.0.0.1:8080) in **Dispatch**. Choose **Share rider link** and open it in a private window on the same computer.
+2. In **Analysis**, move the slider to 22:20. Compare the extra boardings with the additional waiting time.
+3. Return to **Dispatch**, select **Add 15 min of fog**, then **Approve departure**.
+4. In **Rider view**, Rider 17 sees the fallback instructions. Select Rider 1 and check in. Dispatch should show one claimed seat within four seconds.
+5. Reset and try a stale update, a different cutoff or a one-seat shuttle.
 
-## Source map
+For a single-tab walkthrough, [download the standalone HTML](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge-preview.html) and open it in a browser. It runs the model in JavaScript without a server, shared state or AWS execution.
 
-- app/engine.py contains the state transitions and optimizer.
-- app/server.py provides the HTTP handler, Lambda adapter and persistence.
-- app/index.html, app/style.css, app/app.js and app/night.svg form the UI.
-- template.yaml and infra/pack.py build the AWS stack. The deployment script and tests use the same Python logic.
-- infra/preview.py generates a standalone single-tab preview using a separate JavaScript version of the model. It does not provide persistence, AWS receipts or sharing.
-- infra/record.py captures the deployed application with captions. See [demo instructions](docs/demo.md).
+## How the decision works
 
-## Credits and tools
+The [optimizer](app/engine.py) considers every departure minute from 22:00 through the cutoff. Each incoming group has four possible gate arrival times. With two groups, that gives **16 arrival combinations per minute**, or **336 evaluations** for the default 21 departure options.
 
-The starting inspiration was the Fog Mode prompt in the [Winter Hacks brief](https://www.wemakedevs.org/aws/winter). The project focuses on a shared shuttle decision. All arrival data, routes and rider identities are fictional. ChatGPT with OpenAI Codex was used extensively for concept development, implementation, original SVG artwork, tests, AWS infrastructure and documentation. The application uses Python standard library modules and the Lambda runtime’s Boto3 SDK (Apache-2.0). AWS SAM is the deployment framework (Apache-2.0). Optional recording uses Playwright (Apache-2.0), Chromium and FFmpeg under their respective licenses. No external assets or pretrained models are included.
+| Update quality | Possible offsets from gate estimate | Corresponding probabilities |
+|---|---|---|
+| Fresh | −2, 0, +2, +5 minutes | 15%, 50%, 25%, 10% |
+| Stale | 0, +5, +12, +22 minutes | 15%, 25%, 35%, 25% |
+
+For each combination, ready riders board in arrival order until the shuttle fills. One rider waiting one minute contributes one rider-minute. The model assigns a missed pickup a penalty of 40 equivalent minutes.
+
+**Scenario cost = total waiting minutes of riders who board + 40 × riders left behind**
+
+FogBridge weights each scenario by its probability and recommends the minute with the lowest expected cost. Ties favour the earlier departure. The coordinator makes the final decision. The displayed readiness percentage estimates arrival at the gate, not seat availability.
+
+### What happens when two riders claim the last seat?
+
+Each update includes the room revision the client last saw. The server accepts a change only if that revision still matches. A competing request receives HTTP 409 and refreshes its view. The [local concurrency test](tests/test_app.py) sent eight claims for one seat. **One succeeded and seven returned conflicts.**
+
+The local implementation uses SQLite. The cloud implementation uses a conditional DynamoDB `PutItem`. A test double checks the DynamoDB request logic. The coordinator token is stored as a hash on the server. Anyone with a rider link can check in a simulated rider. Rooms expire after 24 hours, and passenger identity is not verified.
+
+## Benchmark results
+
+Across **1,000 synthetic trips**, FogBridge averaged **85.37 rider-minutes of waiting** versus **193.88** for a capped 15-minute hold. Average boardings were similar, at 15.40 and 15.28 respectively.
+
+| Policy | Mean hold (min) | Mean riders aboard | Mean wait (rider-min) | Mean cost ↓ |
+|---|---:|---:|---:|---:|
+| Leave immediately | 0.00 | 12.00 | 0.00 | 439.36 |
+| Hold 15 minutes, capped at cutoff | 14.76 | 15.28 | 193.88 | 501.88 |
+| Hold until cutoff | 23.48 | **17.52** | 343.26 | 561.98 |
+| **FogBridge** | 6.30 | 15.40 | 85.37 | **388.81** |
+
+Waiting until the cutoff carried the most riders. The capped 15-minute policy beat FogBridge on cost in **110 of 1,000 trips**. The [benchmark](benchmark.py) varies capacity, cutoff and group size, so these averages cover more than the Gate 2 example.
+
+The simulation draws outcomes from the same delay distributions used by the optimizer. The groups are assumed to be independent, although fog may delay both trains together. Field testing would need measured transfer times, correlated delays and a missed-ride penalty agreed with riders and transport staff.
+
+## Tests and documentation
+
+Run the [verification suite](verify.sh) with Python 3.10+, Node.js 18+, Bash and `diff`. Stop any existing server on port 8080 first.
+
+```sh
+bash verify.sh
+```
+
+The suite runs nine Python tests, compares the seeded benchmark with the [saved results](docs/results.md), builds the cloud template and checks the HTTP API and [UI event handlers](tests/ui.cjs). The separate SAM recording workflow exercises the browser with Chromium.
+
+[Project write-up](docs/writeup.md) · [Demo script](docs/demo.md) · [Application source](app/) · [Infrastructure tools](infra/)
+
+## Credits and disclosure
+
+The [Winter Hacks](https://www.wemakedevs.org/aws/winter) Fog Mode prompt inspired the shared shuttle scenario. All journeys and rider identities are fictional.
+
+ChatGPT with OpenAI Codex contributed extensively to the concept, implementation, original SVG artwork, tests, AWS infrastructure, recording workflow and documentation. The decision engine uses deterministic scenario enumeration. It requires no pretrained model or external AI service.
+
+The project uses Python, SQLite, AWS SAM CLI and the Lambda runtime’s Boto3 SDK. The recording workflow uses Playwright, Chromium and FFmpeg. AWS SAM CLI, Boto3 and Playwright are licensed under Apache-2.0. Chromium and FFmpeg retain their respective licenses.
