@@ -68,6 +68,12 @@ class TestTrip(unittest.TestCase):
         for body in ['null','{}','bad','[]',' '*4100]:
             self.assertEqual(srv.handler(dict(ev,body=body),None)['statusCode'],400)
 
+    def test_sam_header_case(self):
+        event = {'requestContext':{'http':{'method':'POST'}}, 'rawPath':'/api',
+                 'headers':{'Content-Type':'application/json; charset=utf-8'},
+                 'body':json.dumps({'action':'new'})}
+        self.assertEqual(srv.handler(event,None)['statusCode'],200)
+
     def test_dynamo_contract(self):
         class Fake:
             class exceptions:
