@@ -1,0 +1,46 @@
+name: Record AWS SAM replay
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/replay.yml'
+      - 'infra/record.py'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_DEFAULT_REGION: ap-south-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      SAM_CLI_TELEMETRY: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - name: Start the Lambda handler in AWS SAM CLI
+        run: |
+          sam --version
+          sam local start-api --warm-containers EAGER --port 3000 > "$RUNNER_TEMP/sam.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/sam.pid"
+          sudo apt-get update -qq
+          python -m pip install playwright
+          python -m playwright install chromium
+          sudo apt-get install -y ffmpeg || (sleep 10 && sudo apt-get install -y ffmpeg)
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            kill -0 "$(cat "$RUNNER_TEMP/sam.pid")" || break
+            sleep 3
+          done
+          python infra/smoke.py http://127.0.0.1:3000
+          python infra/record.py http://127.0.0.1:3000
+          ffprobe -v error -show_entries format=duration,size FogBridge.mp4
+      - if: always()
+        run: tail -45 "$RUNNER_TEMP/sam.log" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FogBridge-SAM
+          path: FogBridge.mp4
+          if-no-files-found: error

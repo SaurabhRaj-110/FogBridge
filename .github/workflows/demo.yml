@@ -1,0 +1,28 @@
+name: Record deployed demo
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: Mumbai API Gateway URL printed by deploy.sh
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - run: python infra/record.py "$DEMO_URL"
+        env:
+          DEMO_URL: ${{ inputs.endpoint }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FogBridge-recording
+          path: FogBridge.mp4
