@@ -18,7 +18,9 @@ For each feasible minute, the Python engine enumerates sixteen weighted scenario
 
 ### Where AWS fits
 
-The AWS SAM template defines a public HTTP API, Python Lambda, DynamoDB and CloudWatch logs. The same Lambda serves the frontend and processes the decision. The coordinator and rider load the same versioned room. When two people try to claim a single remaining seat, only a request matching the stored revision can update it. A stale client refreshes after a conflict. The deployed application displays a Lambda request ID and the DynamoDB operation for inspection.
+We ran the Lambda handler inside Docker with the open-source AWS SAM CLI on GitHub Actions. The recorded demo shows the real invocation logs. A warm local container keeps its SQLite room database across calls. We caught a header-casing bug when the first SAM request returned HTTP 400, normalized header names, added a regression test and reran the full two-window flow successfully.
+
+The separate cloud deployment is packaged and has not been verified in a live AWS account. The AWS SAM template defines a public HTTP API, Python Lambda, DynamoDB and CloudWatch logs. The same Lambda serves the frontend and processes the decision. The coordinator and rider load the same versioned room. When two people try to claim a single remaining seat, only a request matching the stored revision can update it. A stale client refreshes after a conflict. The deployed application displays a Lambda request ID and the DynamoDB operation for inspection.
 
 ### What we tested
 

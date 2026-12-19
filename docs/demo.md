@@ -1,6 +1,10 @@
 # FogBridge demo • target 2 minutes 40 seconds
 
-Record the deployed version. Reset the room. Keep a private window open with the shared rider link, Rider 17 selected. Enlarge UI text for a laptop screen. Hide credentials, unrelated tabs and personal data. Use this narration only for features shown working.
+The included [captioned recording](../demo/FogBridge.mp4) runs for 2:24 with AWS SAM CLI and SQLite. To narrate that version, use the local proof statement below instead of claiming any cloud execution. The timing below is for a separate narrated take.
+
+**Local proof statement** — “We ran the actual Lambda handler with the open-source AWS SAM CLI. Here are the request IDs from this replay. Our local database is SQLite. Our cloud template switches to conditional writes on DynamoDB. When eight test clients requested the last seat, one succeeded and seven received conflicts.”
+
+For a live cloud take, record the deployed version. Reset the room. Keep a private window open with the shared rider link, Rider 17 selected. Enlarge UI text for a laptop screen. Hide credentials, unrelated tabs and personal data. Use this narration only for features shown working.
 
 ### 0:00–0:16 • Dispatch
 
@@ -48,4 +52,4 @@ python3 -m playwright install chromium
 python3 infra/record.py https://YOUR_API_ID.execute-api.ap-south-1.amazonaws.com
 ```
 
-The recorder creates a silent sequence of captioned screen captures of real app states, approximately 135 seconds. It requires a live AWS deployment. Check every frame, add your own voice if desired and keep the final cut strictly below three minutes. Do not mix the timestamps above with the shorter automatic cut. Upload to YouTube public or unlisted and test the link in a signed-out browser.
+The recorder creates a silent sequence of captioned screen captures of real app states, approximately two and a half minutes. It requires a live AWS deployment. Check every frame, add your own voice if desired and keep the final cut strictly below three minutes. Do not mix the timestamps above with the shorter automatic cut. Upload to YouTube public or unlisted and test the link in a signed-out browser.
