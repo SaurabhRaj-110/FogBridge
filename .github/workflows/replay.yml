@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/replay.yml'
       - 'infra/record.py'
+      - 'app/server.py'
 permissions:
   contents: read
 jobs:
