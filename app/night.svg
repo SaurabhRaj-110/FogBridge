@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 320">
+<defs>
+<linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#142d3e"/><stop offset="1" stop-color="#75a7a4"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#142d3e"/><stop offset=".58" stop-color="#142d3e" stop-opacity="0"/></linearGradient>
+<linearGradient id="glass" x2="0" y2="1"><stop stop-color="#ffd895"/><stop offset="1" stop-color="#da9254"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffdfa1" stop-opacity=".55"/><stop offset="1" stop-color="#ffdfa1" stop-opacity="0"/></radialGradient>
+<pattern id="win" width="32" height="38" patternUnits="userSpaceOnUse" x="357" y="160"><rect width="29" height="36" rx="4" fill="url(#glass)"/><path d="M1 34q12-13 22 0" fill="#5e5045"/><circle cx="12" cy="25" r="6" fill="#5e5045"/></pattern>
+<g id="lamp"><path d="M0 0v-133q0-14 14-14h12" fill="none" stroke="#20394a" stroke-width="5"/><circle cx="26" cy="-142" r="57" fill="url(#glow)"/><path d="M12-140h27l-7-9H20z" fill="#173445"/><rect x="16" y="-140" width="19" height="4" rx="2" fill="#ffe6a0"/></g>
+<g id="wheel"><circle r="22" fill="#102638"/><circle r="12" fill="#839699"/><circle r="7" fill="#294756"/></g>
+</defs>
+<rect width="620" height="320" fill="url(#sky)"/><circle cx="443" cy="66" r="84" fill="url(#glow)" opacity=".42"/><circle cx="443" cy="66" r="27" fill="#fceabe"/>
+<path d="M190 146h69v-39h23v9h31v-40h18v26h40v21h25v-15h22v32h38v-32h56v6h34v-33h33v39h41v107H190" fill="#314e5b"/><path d="M208 131h138m33-58h96m-40 11h92m-60 37h137m-303 26h160" stroke="#abc7be" stroke-width="8" stroke-linecap="round" opacity=".23"/>
+<path d="M230 230h390v90H230z" fill="#284554"/><path d="M220 260h400m-230 33h215" stroke="#71969a" stroke-width="3"/><use href="#lamp" transform="translate(239 227) scale(.74)"/><use href="#lamp" transform="translate(571 242) scale(1.27)"/>
+<path d="M560 211l60-3v31l-60-11" fill="#fceab3" opacity=".47"/><ellipse cx="446" cy="252" rx="152" ry="12" fill="#102638"/>
+<path d="M340 236v-76q0-18 17-18h169q13 0 17 13l20 46v35q0 6-9 6H348z" fill="#e6e8d2"/><rect x="346" y="153" width="156" height="50" rx="5" fill="#173345"/><rect x="357" y="160" width="128" height="36" fill="url(#win)"/>
+<path d="M506 153h22q6 0 10 10l14 36h-46z" fill="#1c3948"/><path d="M510 158h18l12 33z" fill="#5e8588"/><path d="M340 209h222v24H340z" fill="#249487"/><path d="M340 212h222" stroke="#b7efab" stroke-width="3"/><rect x="475" y="157" width="27" height="80" rx="4" fill="#132f42"/><rect x="479" y="161" width="19" height="58" fill="url(#glass)"/><path d="M489 160v65" stroke="#173345" stroke-width="2"/><rect x="551" y="214" width="13" height="10" rx="3" fill="#ffedb8"/><rect x="340" y="216" width="6" height="12" fill="#ec7856"/><use href="#wheel" x="381" y="238"/><use href="#wheel" x="526" y="238"/>
+<g fill="#dfefde"><circle cx="345" cy="41" r="1.7"/><circle cx="508" cy="33" r="1.4"/><circle cx="279" cy="72" r="2"/><circle cx="586" cy="24" r="1.6"/><circle cx="391" cy="102" r="1.5"/></g><rect width="620" height="320" fill="url(#fade)"/></svg>
