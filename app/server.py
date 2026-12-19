@@ -115,8 +115,9 @@ def handler(event, context):
     body = event.get('body') or ''
     if event.get('isBase64Encoded'):
         body = base64.b64decode(body).decode(errors='replace')
+    headers = {key.lower(): value for key, value in (event.get('headers') or {}).items()}
     status, mime, result = dispatch(http['method'], event['rawPath'], body,
-                                    event.get('headers', {}).get('content-type',''))
+                                    headers.get('content-type',''))
     if TABLE and context and status == 200 and mime == 'application/json':
         record = json.loads(result)
         record['execution'] = {'request':context.aws_request_id,
