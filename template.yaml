@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FogBridge public simulation with conditional room writes
+Resources:
+  Rooms:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires
+        Enabled: true
+  Gateway:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 8
+        ThrottlingBurstLimit: 16
+  Dispatch:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: app/
+      Handler: server.handler
+      Runtime: python3.12
+      MemorySize: 256
+      Timeout: 8
+      Environment:
+        Variables:
+          ROOM_TABLE: !Ref Rooms
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt Rooms.Arn
+      Events:
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            Path: /
+            Method: GET
+        Assets:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            Path: /{asset}
+            Method: GET
+        Submit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Gateway
+            Path: /api
+            Method: POST
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Dispatch}'
+      RetentionInDays: 7
+Outputs:
+  Url:
+    Value: !Sub 'https://${Gateway}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  LogGroup:
+    Value: !Ref FunctionLogs

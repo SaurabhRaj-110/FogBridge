@@ -1,0 +1,10 @@
+__pycache__/
+*.sqlite*
+*.pyc
+.aws-sam/
+.env*
+*.zip
+.packaged*
+FogBridge.yaml
+FogBridge-preview.html
+*.mp4
