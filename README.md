@@ -8,6 +8,14 @@ Winter Hacks 2026 · Bharat Builds Tour · SaurabhRaj-110 and Saloni-0908
 
 This is a synthetic trip simulator. It does not access live railway information, book transport or send a vehicle.
 
+## Watch and inspect
+
+[Watch the 2:24 captioned replay](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge.mp4) · [Download the offline preview](https://github.com/SaurabhRaj-110/FogBridge/raw/refs/heads/main/demo/FogBridge-preview.html) · [AWS SAM run](https://github.com/SaurabhRaj-110/FogBridge/actions/runs/50516828709) · [Single-file AWS template](demo/FogBridge.yaml)
+
+The replay runs the actual Lambda handler using AWS SAM CLI in Docker on a GitHub runner. It uses SQLite for local persistence. The cloud stack targets DynamoDB and is packaged separately. The offline HTML is a single-tab preview with no network access. Download it and open it in a browser.
+
+To reproduce the local video, choose **Actions → Record AWS SAM replay → Run workflow**. The job starts SAM with a warm container, tests the API and records the two views with Playwright. It includes a log excerpt from that run. No AWS keys are required. The separate Record deployed demo workflow requires a working AWS endpoint.
+
 ## Try it in one minute
 
 Run from the repository root with Python 3.10+.
