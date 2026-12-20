@@ -1,6 +1,6 @@
 # FogBridge
 
-**[Try the live FogBridge demo ↗](https://fogbridge-winter-2026.publicfreesia64.chatgpt.site/)** · No sign-in required
+**[Try the live FogBridge demo](https://fogbridge-winter-2026.publicfreesia64.chatgpt.site/)** · No sign-in required
 
 Add 15 minutes to the Delhi train’s arrival and watch the recommended shuttle departure move from **22:17 to 22:11**. The live demo runs on Cloudflare Workers and D1. The video below shows the AWS SAM version.
 
